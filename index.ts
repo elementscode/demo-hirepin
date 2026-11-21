@@ -1,4 +1,4 @@
-import { App, getEnv } from "@elements/app";
+import { App, env } from "@elements/app";
 import config from "#config";
 import home from "#app/pages/home";
 import notFound from "#app/pages/errors/not-found";
@@ -17,7 +17,7 @@ import checkoutTest from "#app/pages/checkout-test";
 import unsubscribe from "#app/pages/unsubscribe";
 import { stripeConfigured } from "#app/shared/stripe";
 
-if (getEnv() === "production" && !stripeConfigured()) {
+if (env() === "production" && !stripeConfigured()) {
   throw new Error("STRIPE_SECRET_KEY is required in production.");
 }
 
