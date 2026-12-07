@@ -1,11 +1,11 @@
-import { Job, email, sql } from "@elements/app";
+import { Job, email, db } from "@elements/app";
 import DigestEmail, { DigestJob } from "#app/emails/digest";
 import type { Category } from "#app/shared/services/listings";
 
 /** Fans the weekly email out into one job per subscriber. */
 export class WeeklyDigestJob extends Job {
   run() {
-    let subscribers = sql<{ id: string }>(`select id from subscribers`).all();
+    let subscribers = db.query<{ id: string }>`select id from subscribers`.all();
     let week = new Date().toISOString().slice(0, 10);
 
     for (let s of subscribers) {
@@ -22,18 +22,18 @@ export class SendDigestJob extends Job<SendDigestJobFields> {
   static maxAttempts = 3;
 
   run() {
-    let subscriber = sql<{ email: string; categories: Category[]; token: string; since: Date }>(`
+    let subscriber = db.query<{ email: string; categories: Category[]; token: string; since: Date }>`
       select email, categories::text[] as categories, token,
              greatest(coalesce(lastDigestAt, now() - interval '7 days'), now() - interval '7 days') as since
         from subscribers
        where id = ${this.fields.subscriberId}
-    `).first();
+    `.first();
 
     if (!subscriber) {
       return;
     }
 
-    let jobs = sql<DigestJob>(`
+    let jobs = db.query<DigestJob>`
       select id, title, companyName, category, location, salaryMin, salaryMax
         from listings
        where status = 'live'
@@ -41,7 +41,7 @@ export class SendDigestJob extends Job<SendDigestJobFields> {
          and category::text = any(${subscriber.categories})
        order by featured desc, publishedAt desc
        limit 30
-    `).all();
+    `.all();
 
     if (jobs.length > 0) {
       email({
@@ -51,6 +51,6 @@ export class SendDigestJob extends Job<SendDigestJobFields> {
       });
     }
 
-    sql(`update subscribers set lastDigestAt = now() where id = ${this.fields.subscriberId}`);
+    db.query`update subscribers set lastDigestAt = now() where id = ${this.fields.subscriberId}`;
   }
 }

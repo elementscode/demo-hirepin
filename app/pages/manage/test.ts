@@ -1,4 +1,4 @@
-import { test, assert, equal, sql, NotFoundError, ValidationError } from "@elements/app";
+import { test, assert, equal, NotFoundError, ValidationError, db } from "@elements/app";
 import { payForListing, updateListing } from "./services";
 import { getListingByToken, ListingForm } from "#app/shared/services/listings";
 import { insertTestListing } from "#app/shared/services/test-helpers";
@@ -49,7 +49,7 @@ test("manage", () => {
 
   test("a live featured listing has nothing left to buy", async () => {
     let listing = insertTestListing();
-    sql(`update listings set featured = true where id = ${listing.id}`);
+    db.query`update listings set featured = true where id = ${listing.id}`;
 
     try {
       await payForListing(listing.editToken, true);

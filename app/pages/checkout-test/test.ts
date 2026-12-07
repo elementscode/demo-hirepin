@@ -1,4 +1,4 @@
-import { test, assert, equal, sql, ValidationError } from "@elements/app";
+import { test, assert, equal, ValidationError, db } from "@elements/app";
 import { createListing } from "#app/pages/post/services";
 import { payForListing } from "#app/pages/manage/services";
 import { payTestListing } from "./services";
@@ -15,29 +15,29 @@ interface ListingRow {
 }
 
 function listingByToken(token: string): ListingRow {
-  return sql<ListingRow>(`
+  return db.query<ListingRow>`
     select id, status, featured, expiresAt
       from listings
      where editToken = ${token}
-  `).firstOrThrow();
+  `.firstOrThrow();
 }
 
 function paymentsFor(listingId: string): { amountTotal: number; publish: boolean; feature: boolean; stripeSessionId: string }[] {
-  return sql<{ amountTotal: number; publish: boolean; feature: boolean; stripeSessionId: string }>(`
+  return db.query<{ amountTotal: number; publish: boolean; feature: boolean; stripeSessionId: string }>`
     select amountTotal, publish, feature, stripeSessionId
       from payments
      where listingId = ${listingId}
      order by createdAt
-  `).all();
+  `.all();
 }
 
 function emailJobsFor(listingId: string, kind: string): number {
-  return sql<{ n: number }>(`
+  return db.query<{ n: number }>`
     select count(*)::int as n
       from elements.jobs
      where fields->>'listingId' = ${listingId}
        and fields->>'kind' = ${kind}
-  `).firstOrThrow().n;
+  `.firstOrThrow().n;
 }
 
 function tokenFrom(url: string): string {
@@ -119,7 +119,7 @@ test("test checkout", () => {
 
   test("an expired listing renews for another term", () => {
     let listing = insertTestListing({ publishedAgo: "40 days", expiresIn: "-10 days" });
-    sql(`update listings set status = 'expired' where id = ${listing.id}`);
+    db.query`update listings set status = 'expired' where id = ${listing.id}`;
     payTestListing(listing.editToken, false);
 
     let row = listingByToken(listing.editToken);

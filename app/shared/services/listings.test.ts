@@ -1,4 +1,4 @@
-import { test, assert, equal, sql, ValidationError } from "@elements/app";
+import { test, assert, equal, ValidationError, db } from "@elements/app";
 import { ListingForm, boardListings, getListingByToken, getLiveListing, validateListing } from "#app/shared/services/listings";
 import { renderMarkdown } from "#app/shared/markdown";
 import { formatSalary } from "#app/shared/format";
@@ -89,7 +89,7 @@ test("listings", () => {
 
   test("a removed listing's manage link stops working", () => {
     let listing = insertTestListing();
-    sql(`update listings set status = 'removed' where id = ${listing.id}`);
+    db.query`update listings set status = 'removed' where id = ${listing.id}`;
 
     let threw = false;
     try {

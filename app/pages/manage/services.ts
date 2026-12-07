@@ -1,4 +1,4 @@
-import { sql, tx } from "@elements/app";
+import { db } from "@elements/app";
 import {
   Listing,
   ListingForm,
@@ -16,10 +16,10 @@ export function updateListing(token: string, form: ListingForm): Listing {
   form.employerEmail = listing.employerEmail;
   validateListing(form);
 
-  tx(() => {
+  db.tx(() => {
     let logoId = form.logo.length > 0 ? saveLogo(form.logo[0]) : null;
 
-    sql(`
+    db.query`
       update listings
          set companyName = ${form.companyName},
              companyUrl = ${form.companyUrl},
@@ -33,7 +33,7 @@ export function updateListing(token: string, form: ListingForm): Listing {
              description = ${form.description},
              applyUrl = ${form.applyUrl}
        where editToken = ${token}
-    `);
+    `;
   });
 
   return getListingByToken(token);

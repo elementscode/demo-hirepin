@@ -1,4 +1,4 @@
-import { ValidationError, sql } from "@elements/app";
+import { ValidationError, db } from "@elements/app";
 import { CATEGORIES, Category } from "#app/shared/services/listings";
 
 export interface SubscribeForm {
@@ -20,13 +20,13 @@ export function subscribe(form: SubscribeForm) {
   }
 
   // Subscribing again with the same address updates the categories.
-  sql(`
+  db.query`
     insert into subscribers (email, categories)
          values (${address}, ${categories}::listingCategory[])
     on conflict (email) do update set categories = excluded.categories
-  `);
+  `;
 }
 
 export function unsubscribe(token: string): string | undefined {
-  return sql<{ email: string }>(`delete from subscribers where token = ${token} returning email`).first()?.email;
+  return db.query<{ email: string }>`delete from subscribers where token = ${token} returning email`.first()?.email;
 }

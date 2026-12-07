@@ -1,4 +1,4 @@
-import { File, LiveTable, ForbiddenError, NotFoundError, ValidationError, sql } from "@elements/app";
+import { File, LiveTable, ForbiddenError, NotFoundError, ValidationError, sql, db } from "@elements/app";
 import config from "#config";
 
 export type Category = "engineering" | "design" | "product" | "marketing";
@@ -77,14 +77,14 @@ const LOGO_MAX_BYTES = 1024 * 1024;
 export let boardListings: LiveTable<BoardListing> = new LiveTable<BoardListing>({
   table: "listings",
 
-  select: () => sql<BoardListing>(`
+  select: () => sql`
     select l.id, l.title, l.companyName, l.category, l.jobType, l.location,
            l.salaryMin, l.salaryMax, l.featured, l.publishedAt, l.expiresAt,
            case when g.id is null then null else '/logos/' || g.id || '/' || g.hash end as logoUrl
       from listings l
       left join logos g on g.id = l.logoId
      where l.status = 'live'
-  `),
+  `,
 
   insert: () => {
     throw new ForbiddenError();
@@ -104,7 +104,7 @@ export function getLiveListing(id: string): Listing {
     throw new NotFoundError("listing not found");
   }
 
-  return sql<Listing>(`
+  return db.query<Listing>`
     select l.id, l.title, l.companyName, l.companyUrl, l.category, l.jobType, l.location,
            l.salaryMin, l.salaryMax, l.featured, l.publishedAt, l.expiresAt, l.createdAt,
            l.description, l.applyUrl, l.employerEmail, l.status,
@@ -112,12 +112,12 @@ export function getLiveListing(id: string): Listing {
       from listings l
       left join logos g on g.id = l.logoId
      where l.id = ${id} and l.status = 'live'
-  `).firstOrThrow("listing not found");
+  `.firstOrThrow("listing not found");
 }
 
 /** The employer's view of their listing, found by the token in their link. */
 export function getListingByToken(token: string): Listing {
-  return sql<Listing>(`
+  return db.query<Listing>`
     select l.id, l.title, l.companyName, l.companyUrl, l.category, l.jobType, l.location,
            l.salaryMin, l.salaryMax, l.featured, l.publishedAt, l.expiresAt, l.createdAt,
            l.description, l.applyUrl, l.employerEmail, l.status,
@@ -125,11 +125,11 @@ export function getListingByToken(token: string): Listing {
       from listings l
       left join logos g on g.id = l.logoId
      where l.editToken = ${token} and l.status <> 'removed'
-  `).firstOrThrow("listing not found");
+  `.firstOrThrow("listing not found");
 }
 
 export function getListingById(id: string): Listing {
-  return sql<Listing>(`
+  return db.query<Listing>`
     select l.id, l.title, l.companyName, l.companyUrl, l.category, l.jobType, l.location,
            l.salaryMin, l.salaryMax, l.featured, l.publishedAt, l.expiresAt, l.createdAt,
            l.description, l.applyUrl, l.employerEmail, l.status,
@@ -137,7 +137,7 @@ export function getListingById(id: string): Listing {
       from listings l
       left join logos g on g.id = l.logoId
      where l.id = ${id}
-  `).firstOrThrow("listing not found");
+  `.firstOrThrow("listing not found");
 }
 
 export function isUuid(value: string): boolean {
@@ -224,11 +224,11 @@ export function validateListing(form: ListingForm) {
 }
 
 export function saveLogo(logo: File): string {
-  return sql<{ id: string }>(`
+  return db.query<{ id: string }>`
     insert into logos (name, contentType, data)
          values (${logo.name}, ${logo.contentType}, ${logo.data})
       returning id
-  `).firstOrThrow().id;
+  `.firstOrThrow().id;
 }
 
 export function listingDays(): number {

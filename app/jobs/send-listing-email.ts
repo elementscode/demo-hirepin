@@ -1,4 +1,4 @@
-import { Job, email, sql } from "@elements/app";
+import { Job, email, db } from "@elements/app";
 import ListingEmail from "#app/emails/listing";
 import type { ListingEmailKind } from "#app/shared/services/listings";
 
@@ -22,17 +22,17 @@ export class SendListingEmailJob extends Job<SendListingEmailJobFields> {
   run() {
     let { listingId, kind, amountCents }: SendListingEmailJobFields = this.fields;
 
-    let listing = sql<{
+    let listing = db.query<{
       title: string;
       companyName: string;
       editToken: string;
       employerEmail: string;
       expiresAt: Date | null;
-    }>(`
+    }>`
       select title, companyName, editToken, employerEmail, expiresAt
         from listings
        where id = ${listingId}
-    `).first();
+    `.first();
 
     if (!listing) {
       return;

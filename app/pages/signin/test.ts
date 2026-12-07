@@ -1,10 +1,10 @@
-import { test, assert, equal, session, sql, AuthError } from "@elements/app";
+import { test, assert, equal, session, AuthError, db } from "@elements/app";
 import { signin } from "#app/shared/services/auth";
 
 test("signin", () => {
   let suffix = crypto.randomUUID().slice(0, 8);
   let email = `admin.${suffix}@example.com`;
-  sql(`insert into users (email, passwordHash, role) values (${email}, crypt('right-password', genSalt('bf', 4)), 'admin')`);
+  db.query`insert into users (email, passwordHash, role) values (${email}, crypt('right-password', genSalt('bf', 4)), 'admin')`;
 
   test("the right password signs in", () => {
     signin(` Admin.${suffix}@Example.com `, "right-password");

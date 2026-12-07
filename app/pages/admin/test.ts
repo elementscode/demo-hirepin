@@ -1,17 +1,17 @@
-import { test, assert, equal, session, sql, AuthError, ForbiddenError } from "@elements/app";
+import { test, assert, equal, session, AuthError, ForbiddenError, db } from "@elements/app";
 import { removeListing, restoreListing } from "./services";
 import { insertTestListing } from "#app/shared/services/test-helpers";
 
 function makeUser(role: "user" | "admin"): string {
-  return sql<{ id: string }>(`
+  return db.query<{ id: string }>`
     insert into users (email, passwordHash, role)
          values (${`${role}.${crypto.randomUUID().slice(0, 8)}@example.com`}, crypt('password', genSalt('bf', 4)), ${role}::userRole)
       returning id
-  `).firstOrThrow().id;
+  `.firstOrThrow().id;
 }
 
 function statusOf(id: string): string {
-  return sql<{ status: string }>(`select status from listings where id = ${id}`).firstOrThrow().status;
+  return db.query<{ status: string }>`select status from listings where id = ${id}`.firstOrThrow().status;
 }
 
 test("admin", () => {

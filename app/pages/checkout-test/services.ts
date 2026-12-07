@@ -1,4 +1,4 @@
-import { ForbiddenError, sql } from "@elements/app";
+import { ForbiddenError, db } from "@elements/app";
 import { listingPurchase, purchaseTotal, recordPayment } from "#app/shared/checkout";
 import { testCheckout } from "#app/shared/stripe";
 
@@ -14,11 +14,11 @@ export function payTestListing(token: string, feature: boolean): string {
   }
 
   let purchase = listingPurchase(token, feature);
-  let count = sql<{ n: number }>(`
+  let count = db.query<{ n: number }>`
     select count(*)::int as n
       from payments
      where listingId = ${purchase.listingId}
-  `).firstOrThrow().n;
+  `.firstOrThrow().n;
 
   recordPayment({
     sessionId: `test_${purchase.listingId}_${count + 1}`,

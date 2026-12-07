@@ -1,4 +1,4 @@
-import { Job, sql, tx } from "@elements/app";
+import { Job, db } from "@elements/app";
 import config from "#config";
 import { SendListingEmailJob } from "#app/jobs/send-listing-email";
 
@@ -9,27 +9,27 @@ import { SendListingEmailJob } from "#app/jobs/send-listing-email";
  */
 export class ExpireListingsJob extends Job {
   run() {
-    tx(() => {
-      let expired = sql<{ id: string }>(`
+    db.tx(() => {
+      let expired = db.query<{ id: string }>`
         update listings
            set status = 'expired'
          where status = 'live' and expiresAt <= now()
      returning id
-      `).all();
+      `.all();
 
       for (let row of expired) {
         new SendListingEmailJob({ listingId: row.id, kind: "expired" }).schedule();
       }
 
       let days = `${config.hirepin.reminderDays} days`;
-      let expiring = sql<{ id: string }>(`
+      let expiring = db.query<{ id: string }>`
         update listings
            set reminderSentAt = now()
          where status = 'live'
            and reminderSentAt is null
            and expiresAt <= now() + ${days}::interval
      returning id
-      `).all();
+      `.all();
 
       for (let row of expiring) {
         new SendListingEmailJob({ listingId: row.id, kind: "reminder" }).schedule();

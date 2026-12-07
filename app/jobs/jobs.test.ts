@@ -1,12 +1,10 @@
-import { test, assert, equal, sql } from "@elements/app";
+import { test, assert, equal, db } from "@elements/app";
 import { ExpireListingsJob } from "#app/jobs/expire-listings";
 import { SendDigestJob } from "#app/jobs/weekly-digest";
 import { insertTestListing } from "#app/shared/services/test-helpers";
 
 function statusOf(id: string): { status: string; reminderSentAt: Date | null } {
-  return sql<{ status: string; reminderSentAt: Date | null }>(
-    `select status, reminderSentAt from listings where id = ${id}`,
-  ).firstOrThrow();
+  return db.query<{ status: string; reminderSentAt: Date | null }>`select status, reminderSentAt from listings where id = ${id}`.firstOrThrow();
 }
 
 test("expire listings job", () => {
@@ -31,13 +29,13 @@ test("weekly digest", () => {
     insertTestListing({ title: "New engineering job", publishedAgo: "2 days" });
     insertTestListing({ title: "Old engineering job", publishedAgo: "20 days" });
 
-    let subscriber = sql<{ id: string }>(`
+    let subscriber = db.query<{ id: string }>`
       insert into subscribers (email, categories) values (${`digest.${crypto.randomUUID().slice(0, 8)}@hirepin.test`}, '{engineering}') returning id
-    `).firstOrThrow();
+    `.firstOrThrow();
 
     new SendDigestJob({ subscriberId: subscriber.id }).run();
 
-    let row = sql<{ lastDigestAt: Date | null }>(`select lastDigestAt from subscribers where id = ${subscriber.id}`).firstOrThrow();
+    let row = db.query<{ lastDigestAt: Date | null }>`select lastDigestAt from subscribers where id = ${subscriber.id}`.firstOrThrow();
     assert(row.lastDigestAt !== null, "marks the digest sent");
   });
 });

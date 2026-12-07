@@ -1,4 +1,4 @@
-import { ValidationError, getAppUrl, sql, tx } from "@elements/app";
+import { ValidationError, getAppUrl, db } from "@elements/app";
 import config from "#config";
 import { stripe, testCheckout } from "#app/shared/stripe";
 import { ensureWebhook } from "#app/shared/stripe-webhook";
@@ -155,14 +155,14 @@ export interface PaymentRecord {
  * the listing and sends the email, so repeats do nothing.
  */
 export function recordPayment(payment: PaymentRecord): boolean {
-  return tx(() => {
-    let recorded = sql(`
+  return db.tx(() => {
+    let recorded = db.query`
       insert into payments (stripeSessionId, listingId, publish, feature, amountTotal, currency)
            values (${payment.sessionId}, ${payment.listingId}, ${payment.publish}, ${payment.feature},
                    ${payment.amountTotal}, ${payment.currency})
       on conflict (stripeSessionId) do nothing
         returning id
-    `).first();
+    `.first();
 
     if (!recorded) {
       return false;
@@ -171,7 +171,7 @@ export function recordPayment(payment: PaymentRecord): boolean {
     let days = `${config.hirepin.listingDays} days`;
 
     if (payment.publish) {
-      sql(`
+      db.query`
         update listings
            set status = 'live',
                featured = featured or ${payment.feature},
@@ -179,9 +179,9 @@ export function recordPayment(payment: PaymentRecord): boolean {
                expiresAt = now() + ${days}::interval,
                reminderSentAt = null
          where id = ${payment.listingId} and status in ('draft', 'expired')
-      `);
+      `;
     } else if (payment.feature) {
-      sql(`update listings set featured = true where id = ${payment.listingId}`);
+      db.query`update listings set featured = true where id = ${payment.listingId}`;
     }
 
     new SendListingEmailJob({

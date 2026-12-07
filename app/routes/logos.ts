@@ -1,4 +1,4 @@
-import { Request, Response, sql } from "@elements/app";
+import { Request, Response, db } from "@elements/app";
 import { isUuid } from "#app/shared/services/listings";
 
 // svg is on the list for the seeded logos only: uploads accept raster types,
@@ -13,9 +13,7 @@ export default function serveLogo(req: Request, res: Response) {
     return res.end();
   }
 
-  let logo = sql<{ contentType: string; hash: string; data: Buffer }>(
-    `select contentType, hash, data from logos where id = ${req.params.id}`,
-  ).firstOrThrow("logo not found");
+  let logo = db.query<{ contentType: string; hash: string; data: Buffer }>`select contentType, hash, data from logos where id = ${req.params.id}`.firstOrThrow("logo not found");
 
   // The hash names the bytes. A stale one is a request for bytes that no
   // longer exist, so 404 rather than cache the new ones under the old key.
