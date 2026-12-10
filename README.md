@@ -1,12 +1,10 @@
 ![A job board with paid listings, built by Claude Code on Elements: featured listings pinned at the top with company logos, salary ranges, category and job type tags, beside search and category, job type and salary filters.](https://elements.dev/demos/01a0f449-6972-792e-9f0f-a81e57ada225/poster?v=588f9456632d)
 
-# A job board with paid listings, built by Claude Code on Elements
+# Build your own job board
 
-> Hirepin is a full-stack app built with Claude Code on Elements.
+This repo is a finished job board, built by Claude Code on Elements. One command runs your own copy. Use the app as it is, or ask Claude Code for the changes you want.
 
-Remote jobs filtered by category, type and salary, a weekly new-jobs email, and $99 listings paid by card, $50 more to feature.
-
-Use this demo as inspiration, or as the starting point for your own app. Your agent creates a new app with this one as the scaffold, and you prompt it to add whatever features you want. The [demo page](https://elements.dev/demos/01a0f449-6972-792e-9f0f-a81e57ada225) has the prompt that built this app.
+Remote jobs filtered by category, type and salary, a weekly new-jobs email, and $99 listings paid by card, $50 more to feature. The [demo page](https://elements.dev/demos/01a0f449-6972-792e-9f0f-a81e57ada225) has the prompt that built this app. The source is MIT licensed.
 
 ## Run it on your machine
 
